@@ -108,7 +108,7 @@ func (s *server) gameListFragmentHandler(c *gin.Context) {
 		c.String(http.StatusInternalServerError, "could not list games")
 		return
 	}
-	templ.Handler(web.GameList(list)).ServeHTTP(c.Writer, c.Request)
+	templ.Handler(web.GameListFragment(list)).ServeHTTP(c.Writer, c.Request)
 }
 
 func (s *server) createGameFormHandler(c *gin.Context) {

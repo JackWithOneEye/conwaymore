@@ -115,7 +115,10 @@ templ Lobby(gameList []games.Info, defaultWorldSize uint, formName string, formM
 
     <section class="hud p-4 sm:p-5">
       <div class="mb-4 flex items-center justify-between gap-2">
-        <p class="hud-label"><span>02 /</span> Games ({ fmt.Sprintf("%d", len(gameList)) })</p>
+        <p class="hud-label">
+          <span>02 /</span> Games (
+          @gameCount(len(gameList), false))
+        </p>
         <button
           id="refresh-games"
           type="button"
@@ -205,6 +208,23 @@ templ Lobby(gameList []games.Info, defaultWorldSize uint, formName string, formM
 </body>
 
 </html>
+}
+
+// GameListFragment is the Refresh response: the list, and the count in the heading, which sits
+// outside the list and is swapped out of band.
+templ GameListFragment(gameList []games.Info) {
+  @GameList(gameList)
+  @gameCount(len(gameList), true)
+}
+
+templ gameCount(n int, oob bool) {
+  <span
+    id="game-count"
+    class="tabular-nums"
+    if oob {
+      hx-swap-oob="true"
+    }
+  >{ fmt.Sprintf("%d", n) }</span>
 }
 
 templ GameList(gameList []games.Info) {
