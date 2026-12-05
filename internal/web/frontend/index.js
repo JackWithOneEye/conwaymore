@@ -214,32 +214,13 @@ const App = {
     }));
 
     App.$.patternMenuToggle.addEventListener('click', () => {
-      const open = App.$.patternMenu.hidden;
-      App.$.patternMenu.hidden = !open;
+      const open = App.$.patternMenu.toggleAttribute('data-open');
       App.$.patternMenuToggle.setAttribute('aria-expanded', String(open));
       App.$.patternMenuIcon.textContent = open ? '-' : '+';
     });
-    const patternTemplate = /** @type {HTMLTemplateElement} */ (document.querySelector('template#pattern'));
-    const fragment = document.createDocumentFragment();
-    for (const [type, pattern] of Patterns.entries()) {
-      const patternEl = /** @type {Element} */ (patternTemplate.content.cloneNode(true)).firstElementChild;
-      if (!patternEl) {
-        throw new Error('failed to clone pattern template')
-      }
-      const [span] = patternEl.getElementsByTagName('span');
-      patternEl.setAttribute('aria-label', `Drag ${pattern.name} pattern to canvas`);
-      span.textContent = pattern.name;
-
-      // Pixel preview: one 1x1 square per cell, with a one-cell margin.
-      const [preview] = patternEl.getElementsByTagName('svg');
-      let maxX = 0, maxY = 0, d = '';
-      for (const { x, y } of pattern.cells) {
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
-        d += `M${x} ${y}h1v1h-1z`;
-      }
-      preview.setAttribute('viewBox', `-1 -1 ${maxX + 3} ${maxY + 3}`);
-      preview.firstElementChild?.setAttribute('d', d);
+    // The server renders the pattern items.
+    for (const patternEl of App.$.patternList.querySelectorAll('[data-pattern]')) {
+      const type = /** @type {string} */ (/** @type {HTMLElement} */ (patternEl).dataset.pattern);
 
       // Mouse drags use native drag and drop; touch and pen use a pointer-driven drag,
       // because mobile browsers do not start native drags from touch.
@@ -258,9 +239,7 @@ const App = {
           e.preventDefault();
         }
       }, { passive: false });
-      fragment.appendChild(patternEl);
     }
-    App.$.patternList.appendChild(fragment);
 
     App.$.zoom.addEventListener('input', () => {
       const cellSize = Number(App.$.zoom.value);
@@ -316,27 +295,24 @@ const App = {
       if (!open) {
         return;
       }
-      // Open above the control deck, centred on the swatch.
+      // Open above the control deck, centred on the swatch but kept inside the viewport on narrow
+      // screens. The clamp is CSS, where percentages are of the popover's own width, so the popover is
+      // placed once, before it is drawn, instead of being moved after it has been measured.
       const rect = App.$.colourToggle.getBoundingClientRect();
       const deckTop = App.$.colourToggle.closest('section')?.getBoundingClientRect().top ?? rect.top;
+      const centre = rect.left + rect.width / 2;
+      const margin = 12;
       Object.assign(App.$.colourPopover.style, {
         inset: 'auto',
         bottom: `${innerHeight - deckTop + 14}px`,
-        left: `${rect.left + rect.width / 2}px`,
-        transform: 'translateX(-50%)'
+        left: `${centre}px`,
+        translate: `clamp(${margin - centre}px, -50%, calc(${innerWidth - margin - centre}px - 100%))`
       });
     });
     // `toggle` fires asynchronously, after the popover is shown.
     App.$.colourPopover.addEventListener('toggle', (e) => {
       if (/** @type {ToggleEvent} */ (e).newState !== 'open') {
         return;
-      }
-      // Keep it inside the viewport on narrow screens.
-      const { left, width } = App.$.colourPopover.getBoundingClientRect();
-      const margin = 12;
-      const clamped = Math.max(margin, Math.min(left, innerWidth - width - margin));
-      if (clamped !== left) {
-        Object.assign(App.$.colourPopover.style, { left: `${clamped}px`, transform: 'none' });
       }
       if (!App.$.colourPopover.contains(document.activeElement)) {
         const selected = App.$.colourPresets.querySelector('[aria-pressed="true"]');

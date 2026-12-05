@@ -3,7 +3,10 @@ package web
 import (
 	"fmt"
 	"github.com/JackWithOneEye/conwaymore/internal/patterns"
+	"maps"
 	"math"
+	"slices"
+	"strings"
 )
 
 templ Game(cellColourHex string, cellSize int, speedMs float64, playing bool, ps map[string]*patterns.Pattern) {
@@ -32,16 +35,16 @@ templ Game(cellColourHex string, cellSize int, speedMs float64, playing bool, ps
 				aria-controls="pattern-menu"
 			>
 				<span class="text-(--ink)"><span class="text-(--muted)">05 /</span> Patterns</span>
-				<span id="pattern-menu-icon" aria-hidden="true">+</span>
+				// As wide as "+", so "-" does not move it.
+				<span id="pattern-menu-icon" class="w-[7px] text-center" aria-hidden="true">+</span>
 			</button>
-			<div id="pattern-menu" class="flex min-h-0 flex-col border-t border-(--line)" hidden>
-				<template id="pattern">
-					<div class="pattern-item" draggable="true">
-						<svg viewBox="0 0 1 1" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor"></path></svg>
-						<span></span>
-					</div>
-				</template>
-				<div id="pattern-list" class="flex min-h-0 flex-col overflow-y-auto p-2"></div>
+			<div id="pattern-menu" class="pattern-menu flex min-h-0 flex-col border-t border-(--line)">
+				// Rendered here rather than by index.js, so the panel has its final width from the first paint.
+				<div id="pattern-list" class="flex min-h-0 flex-col overflow-y-auto p-2">
+					for _, key := range slices.Sorted(maps.Keys(ps)) {
+						@patternItem(key, ps[key])
+					}
+				</div>
 				<p class="border-t border-(--line) px-3 py-2 text-center text-(--muted)">Drag onto grid</p>
 			</div>
 		</section>
@@ -87,7 +90,7 @@ templ Game(cellColourHex string, cellSize int, speedMs float64, playing bool, ps
 								aria-valuetext={ fmt.Sprintf("%.0f ms", speedMs) }
 							/>
 						</div>
-						<span id="speed-label" class="w-12">{ fmt.Sprintf("%.0f ms", speedMs) }</span>
+						<span id="speed-label" class="w-12 text-right tabular-nums">{ fmt.Sprintf("%.0f ms", speedMs) }</span>
 					</div>
 				</div>
 				// 03 / zoom
@@ -103,7 +106,7 @@ templ Game(cellColourHex string, cellSize int, speedMs float64, playing bool, ps
 							value={ fmt.Sprintf("%d", cellSize) }
 							aria-valuetext={ fmt.Sprintf("%d×", cellSize) }
 						/>
-						<span id="zoom-label" class="w-8">{ fmt.Sprintf("%d×", cellSize) }</span>
+						<span id="zoom-label" class="w-8 text-right tabular-nums">{ fmt.Sprintf("%d×", cellSize) }</span>
 					</div>
 				</div>
 				// 04 / cells
@@ -201,6 +204,34 @@ templ pxButton(id, label string, disabled bool, ariaLabel string, attrs templ.At
 		</svg>
 		<span id={ id + "-label" } class="compact:sr-only">{ label }</span>
 	</button>
+}
+
+// patternItem renders a draggable pattern with a pixel preview: one 1x1 square per cell,
+// with a one-cell margin.
+templ patternItem(key string, p *patterns.Pattern) {
+	<div class="pattern-item" draggable="true" data-pattern={ key } aria-label={ fmt.Sprintf("Drag %s pattern to canvas", p.Name) }>
+		<svg viewBox={ patternViewBox(p) } shape-rendering="crispEdges" aria-hidden="true">
+			<path fill="currentColor" d={ patternPath(p) }></path>
+		</svg>
+		<span>{ p.Name }</span>
+	</div>
+}
+
+func patternViewBox(p *patterns.Pattern) string {
+	var maxX, maxY uint16
+	for _, c := range p.Cells {
+		maxX = max(maxX, c.X)
+		maxY = max(maxY, c.Y)
+	}
+	return fmt.Sprintf("-1 -1 %d %d", maxX+3, maxY+3)
+}
+
+func patternPath(p *patterns.Pattern) string {
+	var d strings.Builder
+	for _, c := range p.Cells {
+		fmt.Fprintf(&d, "M%d %dh1v1h-1z", c.X, c.Y)
+	}
+	return d.String()
 }
 
 templ diceIcon() {

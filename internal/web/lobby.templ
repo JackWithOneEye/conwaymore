@@ -24,7 +24,7 @@ templ Lobby(gameList []games.Info, defaultWorldSize uint, formName string, formM
         theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })();
   </script>
-  <link rel="preload" href="/assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/silkscreen-tnum-400.woff2" as="font" type="font/woff2" crossorigin />
   <link href="/assets/css/output.css" rel="stylesheet" />
   <script src="/assets/js/vendor.js"></script>
 </head>
@@ -223,7 +223,7 @@ templ GameList(gameList []games.Info) {
                 { g.Name }
               </a>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-(--muted)">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-(--muted) tabular-nums">
               <span class="mode-tag" data-mode={ string(g.Mode) }>{ modeLabel(g.Mode) }</span>
               <span>{ fmt.Sprintf("%d×%d", g.WorldSize, g.WorldSize) }</span>
               <span>{ gameStateLabel(g) }</span>
@@ -281,7 +281,7 @@ templ GameNotFound(message string) {
         theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })();
   </script>
-  <link rel="preload" href="/assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/silkscreen-tnum-400.woff2" as="font" type="font/woff2" crossorigin />
   <link href="/assets/css/output.css" rel="stylesheet" />
 </head>
 

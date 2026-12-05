@@ -1,17 +1,22 @@
 @import 'tailwindcss';
 
+/*
+ * Silkscreen with tabular figures added: its `1` is narrower than the other digits, so
+ * `tabular-nums` (the `tnum` feature) swaps in a `1` as wide as them. The fonts are cached as
+ * immutable, so a changed font needs a new file name.
+ */
 @font-face {
   font-family: 'Silkscreen';
   font-weight: 400;
   font-display: block;
-  src: url('../fonts/silkscreen-400.woff2') format('woff2');
+  src: url('../fonts/silkscreen-tnum-400.woff2') format('woff2');
 }
 
 @font-face {
   font-family: 'Silkscreen';
   font-weight: 700;
   font-display: block;
-  src: url('../fonts/silkscreen-700.woff2') format('woff2');
+  src: url('../fonts/silkscreen-tnum-700.woff2') format('woff2');
 }
 
 /* Phones in either orientation: hide captions and headings, use bigger touch targets. */
@@ -447,6 +452,17 @@
   .dial [data-lit],
   .dial [data-pointer] {
     color: var(--accent);
+  }
+
+  /*
+   * Closed, the pattern menu stays in the layout at zero height, so the panel is always as wide
+   * as the list and opening it does not widen the panel and move its toggle.
+   */
+  .pattern-menu:not([data-open]) {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    border-top-width: 0;
   }
 
   .pattern-item {
