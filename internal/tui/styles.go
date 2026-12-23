@@ -3,7 +3,7 @@ package tui
 import (
 	"fmt"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 // Theme colors
@@ -71,7 +71,7 @@ var (
 				Align(lipgloss.Right)
 
 	previewStyle = lipgloss.NewStyle().
-			Height(3).
+			Height(5). // including the border
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(modalBorderFg)
 )

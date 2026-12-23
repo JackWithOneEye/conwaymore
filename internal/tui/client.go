@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"net/url"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/JackWithOneEye/conwaymore/internal/api"
 	"github.com/JackWithOneEye/conwaymore/internal/protocol"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/coder/websocket"
 )
 

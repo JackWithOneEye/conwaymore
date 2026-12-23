@@ -2,13 +2,14 @@
 package tui
 
 import (
+	"strings"
 	"sync/atomic"
 
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/JackWithOneEye/conwaymore/internal/protocol"
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	overlay "github.com/rmhubbert/bubbletea-overlay"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type quitMessage struct{}
@@ -16,11 +17,12 @@ type quitMessage struct{}
 type UIModel struct {
 	APIHost string
 	GameID  int64
+	NoColor bool // draw everything but the grid's cells without colours and text styles
 
 	game              tea.Model
 	foreground        tea.Model
-	overlay           tea.Model
 	foregroundVisible bool
+	termHeight        int
 }
 
 func (m *UIModel) Init() tea.Cmd {
@@ -41,6 +43,7 @@ func (m *UIModel) Init() tea.Cmd {
 		connected:    false,
 		apiHost:      host,
 		gameID:       m.GameID,
+		noColor:      m.NoColor,
 		speed:        atomic.Uint32{},
 		termWidth:    80,
 		currentColor: 0xFFFFFF, // Default to white
@@ -52,8 +55,6 @@ func (m *UIModel) Init() tea.Cmd {
 	cmds = append(cmds, m.foreground.Init())
 
 	m.foregroundVisible = false
-	m.overlay = overlay.New(m.foreground, m.game, overlay.Center, overlay.Center, 0, 0)
-	cmds = append(cmds, m.overlay.Init())
 
 	return tea.Batch(cmds...)
 }
@@ -82,7 +83,7 @@ func (m *UIModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.foregroundVisible = false
 		passToGame()
 		return m, tea.Batch(cmds...)
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "ctrl+c", "q":
 			_, cmd := m.game.Update(quitMessage{})
@@ -112,6 +113,10 @@ func (m *UIModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.foregroundVisible {
 			passToGame()
 		}
+	case tea.WindowSizeMsg:
+		m.termHeight = msg.Height
+		passToGame()
+		passToForeground()
 	default:
 		passToGame()
 		passToForeground()
@@ -120,9 +125,40 @@ func (m *UIModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m *UIModel) View() string {
+func (m *UIModel) View() tea.View {
+	content := m.game.View().Content
 	if m.foregroundVisible {
-		return m.overlay.View()
+		fg := m.foreground.View().Content
+		if m.NoColor {
+			fg = ansi.Strip(fg)
+		}
+		content = overlayCentered(fg, content)
 	}
-	return m.game.View()
+	// Bubble Tea cuts content taller than the terminal at the bottom. Cut it at the
+	// top instead, so that wrapped headers and error lines don't push out the grid.
+	if lines := strings.Split(content, "\n"); m.termHeight > 0 && len(lines) > m.termHeight {
+		content = strings.Join(lines[len(lines)-m.termHeight:], "\n")
+	}
+	v := tea.NewView(content)
+	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
+	return v
+}
+
+// overlayCentered draws fg over the centre of bg. If fg doesn't fit, it covers bg's
+// full width from the left edge, or full height with its top and bottom cut off.
+func overlayCentered(fg, bg string) string {
+	fgWidth, fgHeight := lipgloss.Size(fg)
+	bgWidth, bgHeight := lipgloss.Size(bg)
+	if fgWidth >= bgWidth && fgHeight >= bgHeight {
+		return fg
+	}
+	x := max(0, bgWidth/2-fgWidth/2)
+	y := bgHeight/2 - fgHeight/2
+	return lipgloss.NewCanvas(max(bgWidth, fgWidth), bgHeight).
+		Compose(lipgloss.NewCompositor(
+			lipgloss.NewLayer(bg),
+			lipgloss.NewLayer(fg).X(x).Y(y).Z(1),
+		)).
+		Render()
 }

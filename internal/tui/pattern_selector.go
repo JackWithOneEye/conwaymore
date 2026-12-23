@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/JackWithOneEye/conwaymore/internal/patterns"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 type patternSelectedMessage struct {
@@ -53,9 +53,9 @@ func (m *PatternSelectorModel) SetCurrentColor(color uint32) {
 
 // renderPatternPreview creates a visual preview of the pattern
 func (m *PatternSelectorModel) renderPatternPreview(pattern *patterns.Pattern) string {
-	// Calculate available space: right panel (65) - padding (2) - border (2) = 61, divided by 2 for double-width chars = 30.5
+	// Calculate available space: right panel (67) - border (2) - padding (2) = 63, divided by 2 for double-width chars = 31.5
 	const previewWidth = 30
-	// Available height: viewHeight (20) + 6 - padding (2) - border (2) = 22
+	// Available height: viewHeight (20) + 8 - border (2) - padding (2) = 24
 	const previewHeight = 22
 
 	// Create grid for preview
@@ -103,7 +103,7 @@ func (m *PatternSelectorModel) renderPatternPreview(pattern *patterns.Pattern) s
 
 func (m *PatternSelectorModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "up", "k":
 			m.moveUp()
@@ -140,9 +140,9 @@ func (m *PatternSelectorModel) moveDown() {
 	}
 }
 
-func (m *PatternSelectorModel) View() string {
+func (m *PatternSelectorModel) View() tea.View {
 	if len(m.patterns) == 0 {
-		return modalStyle.Width(50).Render("No patterns available")
+		return tea.NewView(modalStyle.Width(52).Render("No patterns available"))
 	}
 
 	// Left panel: pattern list
@@ -211,8 +211,8 @@ func (m *PatternSelectorModel) View() string {
 		preview := m.renderPatternPreview(selectedPattern)
 
 		rightPanel = lipgloss.NewStyle().
-			Width(65).
-			Height(m.viewHeight + 6).
+			Width(67). // including the border, like Height
+			Height(m.viewHeight + 8).
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(modalBorderFg).
 			Background(modalBg).
@@ -220,8 +220,8 @@ func (m *PatternSelectorModel) View() string {
 			Render(preview)
 	} else {
 		rightPanel = lipgloss.NewStyle().
-			Width(65).
-			Height(m.viewHeight+6).
+			Width(67). // including the border, like Height
+			Height(m.viewHeight+8).
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(modalBorderFg).
 			Background(modalBg).
@@ -233,8 +233,8 @@ func (m *PatternSelectorModel) View() string {
 	// Combine left panel, divider, and right panel horizontally
 	combinedContent := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, divider, rightPanel)
 
-	return modalStyle.
-		Width(120).               // Increased width to accommodate expanded preview and divider
-		Height(m.viewHeight + 8). // Slightly increased height
-		Render(combinedContent)
+	return tea.NewView(modalStyle.
+		Width(122).                // Wide enough for the expanded preview and divider, including the border
+		Height(m.viewHeight + 10). // Slightly increased height, including the border
+		Render(combinedContent))
 }

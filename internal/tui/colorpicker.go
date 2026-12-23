@@ -2,10 +2,11 @@ package tui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 const coarseAdjustment = 51
@@ -36,7 +37,7 @@ func (c *ColorPickerModel) Init() tea.Cmd {
 
 func (c *ColorPickerModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "up", "k":
 			// Cycle through sliders (R -> G -> B -> R)
@@ -137,8 +138,8 @@ func (c *ColorPickerModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	return c, nil
 }
 
-func (c *ColorPickerModel) View() string {
-	return renderRGBSliderModal(c.r, c.g, c.b, c.activeSlider)
+func (c *ColorPickerModel) View() tea.View {
+	return tea.NewView(renderRGBSliderModal(c.r, c.g, c.b, c.activeSlider))
 }
 
 // Reset resets the color picker to its initial state
@@ -150,7 +151,7 @@ func (c *ColorPickerModel) Reset() {
 }
 
 func renderRGBSliderModal(r, g, b uint8, activeSlider int) string {
-	const modalWidth = 75
+	const modalWidth = 77 // including the border
 
 	// Use the shared modal style
 	colorPickerModalStyle := modalStyle.Width(modalWidth)
@@ -166,7 +167,7 @@ func renderRGBSliderModal(r, g, b uint8, activeSlider int) string {
 	content.WriteString("\n\n")
 
 	// Calculate available width for content (accounting for modal padding and border)
-	availableWidth := modalWidth - 6 // More conservative calculation for padding/border
+	availableWidth := modalWidth - 8 // More conservative calculation for padding/border
 
 	// Render sliders with improved styling
 	content.WriteString(renderSliderRow("R", r, activeSlider == 0, sliderRedColor, availableWidth))
@@ -178,8 +179,8 @@ func renderRGBSliderModal(r, g, b uint8, activeSlider int) string {
 	previewColor := lipgloss.Color(fmt.Sprintf("#%02x%02x%02x", r, g, b))
 	colorPreviewStyle := lipgloss.NewStyle().
 		Background(previewColor).
-		Width(availableWidth).
-		Height(3).
+		Width(availableWidth + 2). // including the border, like Height
+		Height(5).
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(modalBorderFg)
 
@@ -211,7 +212,7 @@ func renderRGBSliderModal(r, g, b uint8, activeSlider int) string {
 	return colorPickerModalStyle.Render(content.String())
 }
 
-func renderSliderRow(label string, value uint8, isActive bool, color lipgloss.Color, availableWidth int) string {
+func renderSliderRow(label string, value uint8, isActive bool, color color.Color, availableWidth int) string {
 	// Create label with selection indicator using styles
 	labelText := fmt.Sprintf("%s:", label)
 	activeIndicator := "  "
@@ -242,7 +243,7 @@ func renderSliderRow(label string, value uint8, isActive bool, color lipgloss.Co
 		labelPart, " ", sliderText, " ", valueText) + "\n"
 }
 
-func renderSliderWithWidth(value uint8, color lipgloss.Color, sliderWidth int) string {
+func renderSliderWithWidth(value uint8, color color.Color, sliderWidth int) string {
 	if sliderWidth < 4 {
 		sliderWidth = 4 // Minimum slider width
 	}

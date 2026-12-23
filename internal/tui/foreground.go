@@ -1,8 +1,8 @@
 package tui
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type foregroundType int
@@ -29,7 +29,7 @@ func (h *foregroundModel) Init() tea.Cmd {
 
 func (h *foregroundModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "?":
 			h.fgType = Help
@@ -57,16 +57,16 @@ func (h *foregroundModel) SetCurrentColor(color uint32) {
 	h.patternSelector.SetCurrentColor(color)
 }
 
-func (h *foregroundModel) View() string {
+func (h *foregroundModel) View() tea.View {
 	switch h.fgType {
 	case Help:
-		return renderHelpModal()
+		return tea.NewView(renderHelpModal())
 	case ColorPicker:
 		return h.colorPicker.View()
 	case PatternSelector:
 		return h.patternSelector.View()
 	}
-	return ""
+	return tea.NewView("")
 }
 
 func renderHelpModal() string {
@@ -106,7 +106,7 @@ Press [Esc] to close this help`
 
 	// Use the shared modal style with proper width
 	helpModalStyle := modalStyle.
-		Width(45).
+		Width(47). // including the border
 		MaxWidth(50).
 		Align(lipgloss.Left)
 

@@ -6,12 +6,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/JackWithOneEye/conwaymore/internal/lrucache"
 	"github.com/JackWithOneEye/conwaymore/internal/patterns"
 	"github.com/JackWithOneEye/conwaymore/internal/protocol"
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/coder/websocket"
 )
 
@@ -35,6 +36,7 @@ type gameModel struct {
 	conn         *websocket.Conn
 	apiHost      string
 	gameID       int64
+	noColor      bool // draw everything but the cells without colours and text styles
 	gameName     string
 	speed        atomic.Uint32
 	err          error
@@ -112,13 +114,13 @@ func (m *gameModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.updatePatternCanPlace()
 		m.markAllRowsDirty() // Redraw all rows to show dimmed effect
 		return m, nil
-	case tea.MouseMsg:
+	case tea.MouseReleaseMsg:
 		// Disable mouse clicks during pattern placement mode
 		if m.placingPattern {
 			return m, nil
 		}
 
-		if msg.Action == tea.MouseActionRelease && msg.Button == tea.MouseButtonLeft && m.isConnected() {
+		if msg.Button == tea.MouseLeft && m.isConnected() {
 			// Calculate grid position from mouse click
 			// Account for header lines and frame borders
 			headerLines := 1
@@ -152,7 +154,7 @@ func (m *gameModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, sendCells(m.conn, []protocol.Cell{newCell})
 			}
 		}
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		// Handle pattern placement mode first
 		if m.placingPattern {
 			switch msg.String() {
@@ -190,7 +192,7 @@ func (m *gameModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// Normal game controls
 		switch msg.String() {
-		case " ":
+		case "space":
 			if m.isConnected() {
 				if m.running {
 					return m, sendCommand(m.conn, protocol.Pause)
@@ -347,7 +349,7 @@ func (m *gameModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *gameModel) View() string {
+func (m *gameModel) View() tea.View {
 	var s strings.Builder
 
 	// Create header with title and status
@@ -405,6 +407,14 @@ func (m *gameModel) View() string {
 		s.WriteString("\n")
 	}
 
+	frame := frameStyle
+	if m.noColor {
+		header := ansi.Strip(s.String())
+		s.Reset()
+		s.WriteString(header)
+		frame = frame.UnsetBorderForeground()
+	}
+
 	// Build grid using dirty row tracking to avoid rebuilding unchanged rows
 	for y := 0; y < m.height; y++ {
 		if m.rowDirty[y] || m.placingPattern {
@@ -420,10 +430,10 @@ func (m *gameModel) View() string {
 		gridWidthChars = (m.width-1)*2 + 1
 	}
 	grid = lipgloss.NewStyle().Width(gridWidthChars).Render(grid)
-	framedGrid := frameStyle.Render(grid)
+	framedGrid := frame.Render(grid)
 	s.WriteString(framedGrid)
 
-	return s.String()
+	return tea.NewView(s.String())
 }
 
 // renderRowRLE renders a single row using run-length emission of ANSI sequences to reduce SGR count
